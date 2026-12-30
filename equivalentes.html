@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Equivalentes, Intercambio de Alimentos y Recetas · Carlos Mejía</title>
+  <meta name="description" content="Herramienta educativa interactiva basada en el SMAE: intercambia un ingrediente por otro en gramos o medidas caseras, suma tus equivalentes del día y consulta recetas prácticas." />
+  <style>
+    :root {
+      --bg: linear-gradient(180deg, #faf6f0 0%, #f1f6f3 50%, #f3f1f8 100%);
+      --card: #ffffff;
+      --ink: #1d1d1f;
+      --muted: #46464b;
+      --blue: #0071e3;
+      --emerald: #0d8a5f;
+      --amber: #b45309;
+      --line: rgba(0, 0, 0, 0.09);
+      --line-strong: rgba(0, 0, 0, 0.16);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.54;
+      padding: 20px 16px 76px;
+    }
+    .container { max-width: 1060px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .back-link {
+      color: var(--blue);
+      font-weight: 650;
+      font-size: 0.96rem;
+      text-decoration: none;
+    }
+    .edu-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: rgba(13, 138, 95, 0.12);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+    header.hero-mini {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header.hero-mini h1 {
+      font-size: clamp(1.8rem, 4vw, 2.65rem);
+      font-weight: 760;
+      letter-spacing: -0.032em;
+      margin-bottom: 8px;
+    }
+    header.hero-mini p {
+      font-size: 1rem;
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    /* BLOQUE INICIAL: ¿CÓMO UTILIZAS ESTA CALCULADORA? PASO A PASO */
+    .howto-box {
+      background: linear-gradient(145deg, #f3faf6 0%, #f5f8fd 100%);
+      border: 1px solid rgba(13, 138, 95, 0.24);
+      border-radius: 22px;
+      padding: 22px 22px 20px;
+      margin-bottom: 24px;
+    }
+    .howto-head { margin-bottom: 14px; }
+    .howto-head h2 {
+      font-size: 1.22rem;
+      font-weight: 760;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+    .howto-head p { font-size: 0.95rem; color: var(--muted); }
+    .howto-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .howto-step {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 15px 16px;
+    }
+    .howto-num {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #ffffff;
+      background: var(--emerald);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .howto-step > strong {
+      display: block;
+      font-size: 1rem;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+    .howto-step p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.48;
+    }
+    .cooked-note {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 13px;
+      background: #ffffff;
+      border: 1px solid rgba(0, 113, 227, 0.2);
+      font-size: 0.86rem;
+      color: var(--ink);
+      line-height: 1.45;
+    }
+
+    /* TABS PRINCIPALES */
+    .main-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s var(--ease);
+    }
+    .tab-btn.active {
+      background: #1d1d1f;
+      color: #fff;
+      border-color: #1d1d1f;
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.04);
+      margin-bottom: 20px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-head h2 { font-size: 1.2rem; font-weight: 750; }
+
+    /* PANEL 1: INTERCAMBIADOR INTELIGENTE DE ALIMENTOS */
+    .recipe-jump-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: #eef6ff;
+      border: 1px solid rgba(0, 113, 227, 0.26);
+      color: #1e3a8a;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .recipe-jump-banner.visible { display: block; }
+
+    .quick-swaps {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .quick-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+    .swap-chip {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: #f8fafc;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 650;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .swap-chip:hover {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: #eef6ff;
+    }
+    .swap-form-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.95fr 1.25fr;
+      gap: 14px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+    .field-box {
+      background: #fbfbfd;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 15px;
+    }
+    .field-box label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 750;
+      color: var(--ink);
+      margin-bottom: 8px;
+    }
+    .field-box select,
+    .field-box input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 1rem; /* 16px evita auto-zoom en iPhone */
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .qty-split {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+    }
+    .field-helper {
+      margin-top: 8px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.44;
+    }
+    .filter-toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .filter-toggle-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .filter-toggle-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .swap-results-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 10px;
+    }
+    .res-card {
+      border-radius: 18px;
+      padding: 18px;
+      border: 1px solid var(--line-strong);
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .res-card.primary {
+      background: linear-gradient(155deg, #0d171c 0%, #13242b 100%);
+      color: #f5f5f7;
+      border-color: #13242b;
+    }
+    .res-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      margin-bottom: 6px;
+    }
+    .res-card.secondary .res-badge {
+      background: rgba(0, 113, 227, 0.1);
+      color: var(--blue);
+    }
+    .res-big {
+      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+      color: #86efac;
+      margin-bottom: 4px;
+    }
+    .res-card.secondary .res-big { color: var(--ink); }
+    .res-household {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #e5e7eb;
+    }
+    .res-card.secondary .res-household { color: var(--muted); }
+    .res-macros {
+      font-size: 0.86rem;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.09);
+      line-height: 1.46;
+    }
+    .res-card.secondary .res-macros {
+      background: #f5f7fa;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .tip-compensation {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: #fffbeb;
+      border: 1px solid rgba(217, 119, 6, 0.34);
+      color: #78350f;
+      font-size: 0.91rem;
+      line-height: 1.5;
+    }
+    .tip-compensation.exact {
+      background: #ecfdf5;
+      border-color: rgba(13, 138, 95, 0.28);
+      color: #064e3b;
+    }
+
+    /* PANEL 2: DASHBOARD DE MACROS Y 10 GRUPOS OFICIALES SMAE */
+    .macro-banner {
+      background: linear-gradient(155deg, #0d1418 0%, #111c21 100%);
+      color: #f5f5f7;
+      border-radius: 24px;
+      padding: 24px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+      align-items: center;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.16);
+    }
+    .kcal-box { text-align: center; border-right: 1px solid rgba(255,255,255,0.12); padding-right: 16px; }
+    .kcal-box strong { font-size: 2.6rem; font-weight: 800; letter-spacing: -0.04em; color: #86efac; display: block; line-height: 1; }
+    .kcal-box span { font-size: 0.84rem; color: #b0b0b5; }
+    .macro-bars { display: grid; gap: 10px; }
+    .bar-row { display: grid; grid-template-columns: 115px 1fr 100px; gap: 10px; align-items: center; font-size: 0.88rem; }
+    .bar-track { height: 9px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s var(--ease); }
+    .fill-p { background: #34d399; }
+    .fill-c { background: #60a5fa; }
+    .fill-f { background: #fbbf24; }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .preset-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: #fbfbfd;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .eq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .eq-item {
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      background: #fbfbfd;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .eq-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .eq-name { font-weight: 750; font-size: 0.98rem; color: var(--ink); line-height: 1.3; }
+    .eq-desc { font-size: 0.86rem; color: var(--muted); line-height: 1.44; }
+    .eq-sub { font-size: 0.82rem; font-weight: 650; color: var(--blue); margin-top: 3px; }
+    .stepper { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .step-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      font-weight: 700;
+      font-size: 1.15rem;
+      cursor: pointer;
+    }
+    .step-btn:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .step-val { min-width: 26px; text-align: center; font-weight: 800; font-size: 1.04rem; }
+    .eq-examples {
+      font-size: 0.84rem;
+      color: var(--ink);
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+    }
+
+    /* PANEL 3: RECETARIO POR DÍA */
+    .days-bar {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 18px;
+    }
+    .day-pill {
+      padding: 10px 17px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .day-pill.active { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .meals-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .meal-card {
+      background: #ffffff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.03);
+    }
+    .meal-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+    .meal-card h3 { font-size: 1.08rem; margin-bottom: 6px; }
+    .meal-card ul { padding-left: 18px; font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; }
+    .meal-eq {
+      font-size: 0.82rem;
+      font-weight: 650;
+      color: #0071e3;
+      background: rgba(0, 113, 227, 0.08);
+      padding: 7px 10px;
+      border-radius: 10px;
+    }
+    .meal-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn-wa-sm {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: #25D366;
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.86rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .btn-swap-jump {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 14px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      color: var(--ink);
+      border: 1px solid var(--line-strong);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    .btn-swap-jump:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 11px 20px;
+      border-radius: 999px;
+      background: var(--blue);
+      color: #fff;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    .custom-form { display: grid; gap: 10px; }
+    .custom-form input, .custom-form textarea, .custom-form select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line-strong);
+      font-family: inherit;
+      font-size: 1rem; /* 16px iOS safe */
+    }
+    .disclaimer {
+      margin-top: 24px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.58;
+    }
+    @media (max-width: 860px) {
+      .howto-steps, .swap-form-grid, .swap-results-grid { grid-template-columns: 1fr; }
+      .macro-banner { grid-template-columns: 1fr; text-align: center; }
+      .kcal-box { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.12); padding: 0 0 14px; }
+      .eq-grid, .meals-grid { grid-template-columns: 1fr; }
+      .bar-row { grid-template-columns: 95px 1fr 90px; font-size: 0.82rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <a href="index.html" class="back-link">← Volver a la página principal</a>
+      <span class="edu-badge">Herramienta Educativa SMAE · Adultos Sanos (+18)</span>
+    </div>
+
+    <header class="hero-mini">
+      <h1>Intercambiador de Alimentos, Equivalentes &amp; Recetas Tipo</h1>
+      <p>Cambia cualquier ingrediente que no tengas en casa sin alterar tu comida, explora los grupos oficiales del SMAE en español sencillo y consulta ideas prácticas por día.</p>
+    </header>
+
+    <!-- BLOQUE INICIAL OBLIGATORIO: ¿CÓMO UTILIZAS ESTA CALCULADORA? PASO A PASO -->
+    <section class="howto-box" aria-label="Cómo utilizas esta calculadora paso a paso">
+      <div class="howto-head">
+        <h2>¿Cómo utilizas esta calculadora? (Guía paso a paso)</h2>
+        <p>No necesitas saber de nutrición ni hacer cuentas. Sigue estos 3 pasos sencillos:</p>
+      </div>
+      <div class="howto-steps">
+        <div class="howto-step">
+          <span class="howto-num">Paso 1</span>
+          <strong>Elige qué necesitas hacer</strong>
+          <p>Usa la <strong>Pestaña 1</strong> si quieres cambiar un ingrediente de tu plato por otro (ej. no tienes pollo y quieres usar res). Usa la <strong>Pestaña 2</strong> para sumar porciones de tu día o la <strong>Pestaña 3</strong> para ver comidas tipo.</p>
+        </div>
+        <div class="howto-step">
+          <span class="howto-num">Paso 2</span>
+          <strong>Pon el alimento y tu cantidad</strong>
+          <p>Selecciona el alimento que te toca comer, escribe la cantidad en <strong>gramos</strong>, <strong>medida casera</strong> (piezas o tazas) o <strong>equivalentes</strong>, y elige por cuál ingrediente lo quieres cambiar.</p>
+        </div>
+        <div class="howto-step">
+          <span class="howto-num">Paso 3</span>
+          <strong>Obtén los gramos exactos al instante</strong>
+          <p>Verás al momento cuántos gramos o medidas caseras usar para <strong>conservar tu proteína/porción</strong> o para <strong>empatar exactamente las mismas calorías</strong>, listo para enviártelo por WhatsApp.</p>
+        </div>
+      </div>
+      <div class="cooked-note">
+        <strong>Nota práctica de cocina (cocido vs. crudo):</strong> Las carnes, el arroz, la pasta y las leguminosas se indican en <strong>peso ya cocido</strong> (listo para comer), excepto cuando dice <em>"Avena en seco"</em>. Como referencia rápida: <strong>150 g de pollo o res ya cocidos pesan aprox. 190 a 200 g en crudo</strong>.
+      </div>
+    </section>
+
+    <div class="main-tabs" role="tablist">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="swap">1. Intercambiar un Ingrediente de tu Comida</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="calc">2. Sumar Equivalentes del Día (SMAE)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="recipes">3. Recetas Tipo por Día (Lunes–Domingo)</button>
+    </div>
+
+    <!-- PANEL 1: INTERCAMBIADOR INTELIGENTE DE ALIMENTOS (SMAE) -->
+    <section class="panel active" id="panel-swap">
+      <div class="card">
+        <div class="card-head">
+          <h2>Intercambiador Inteligente de Ingredientes (SMAE)</h2>
+        </div>
+
+        <div class="recipe-jump-banner" id="recipeJumpBanner" role="status"></div>
+
+        <div class="quick-swaps" aria-label="Ejemplos rápidos con un clic">
+          <span class="quick-label">Ejemplos con 1 clic:</span>
+          <button type="button" class="swap-chip" data-qfrom="pollo_fajitas" data-qqty="150" data-qunit="g" data-qto="res_fajitas">150 g Fajitas de pollo → Fajitas de res</button>
+          <button type="button" class="swap-chip" data-qfrom="tortilla_maiz" data-qqty="2" data-qunit="unit" data-qto="arroz_cocido">2 Tortillas → Arroz cocido</button>
+          <button type="button" class="swap-chip" data-qfrom="aguacate" data-qqty="1" data-qunit="eq" data-qto="almendras">1/3 Aguacate → Almendras</button>
+          <button type="button" class="swap-chip" data-qfrom="huevo_entero" data-qqty="2" data-qunit="unit" data-qto="queso_panela">2 Huevos → Queso panela</button>
+          <button type="button" class="swap-chip" data-qfrom="pollo_fajitas" data-qqty="120" data-qunit="g" data-qto="atun_agua">120 g Pollo → Atún en agua</button>
+        </div>
+
+        <div class="swap-form-grid">
+          <div class="field-box">
+            <label for="swapFrom">A. ¿Qué alimento tienes en tu guía o receta?</label>
+            <select id="swapFrom"></select>
+            <div class="field-helper" id="fromHelper"></div>
+          </div>
+
+          <div class="field-box">
+            <label for="swapQty">B. ¿Qué cantidad te toca?</label>
+            <div class="qty-split">
+              <input type="number" id="swapQty" min="0.1" max="2000" step="any" value="150" />
+              <select id="swapUnit" aria-label="Unidad de medida">
+                <option value="g" selected>Gramos (g)</option>
+                <option value="unit">Medida casera</option>
+                <option value="eq">Equivalentes</option>
+              </select>
+            </div>
+            <div class="field-helper" id="qtyHelper"></div>
+          </div>
+
+          <div class="field-box">
+            <label for="swapTo">C. ¿Por cuál alimento lo quieres cambiar hoy?</label>
+            <select id="swapTo"></select>
+            <div class="field-helper" id="toHelper"></div>
+          </div>
+        </div>
+
+        <div class="filter-toggle-row">
+          <label>
+            <input type="checkbox" id="onlyCompatible" checked />
+            Mostrar solo alimentos de la misma familia (desmarca para comparar con otros grupos)
+          </label>
+          <button type="button" class="btn-wa-sm" id="shareSwapWa">Enviarme este intercambio por WhatsApp</button>
+        </div>
+
+        <div class="swap-results-grid" id="swapResultsGrid" aria-live="polite"></div>
+        <div id="swapTipBox"></div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: CALCULADORA DE EQUIVALENTES (10 GRUPOS OFICIALES SMAE) -->
+    <section class="panel" id="panel-calc">
+      <div class="macro-banner">
+        <div class="kcal-box">
+          <strong id="totKcal">0</strong>
+          <span>kcal estimadas / día</span>
+        </div>
+        <div class="macro-bars">
+          <div class="bar-row">
+            <span>Proteína</span>
+            <div class="bar-track"><div class="bar-fill fill-p" id="barP" style="width:0%"></div></div>
+            <strong id="txtP">0 g (0%)</strong>
+          </div>
+          <div class="bar-row">
+            <span>Carbohidratos</span>
+            <div class="bar-track"><div class="bar-fill fill-c" id="barC" style="width:0%"></div></div>
+            <strong id="txtC">0 g (0%)</strong>
+          </div>
+          <div class="bar-row">
+            <span>Grasas</span>
+            <div class="bar-track"><div class="bar-fill fill-f" id="barF" style="width:0%"></div></div>
+            <strong id="txtF">0 g (0%)</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2>Grupos Oficiales de Alimentos (SMAE)</h2>
+            <p style="font-size:0.88rem; color:var(--muted);">Usa los botones − y + para sumar tus porciones del día. Cada grupo muestra su nombre oficial del SMAE y una explicación sencilla.</p>
+          </div>
+          <div class="preset-row">
+            <button type="button" class="preset-btn" data-preset="1600">Ejemplo ~1,600 kcal</button>
+            <button type="button" class="preset-btn" data-preset="2000">Ejemplo ~2,000 kcal</button>
+            <button type="button" class="preset-btn" data-preset="2400">Ejemplo ~2,400 kcal</button>
+            <button type="button" class="preset-btn" data-preset="reset">Limpiar (0)</button>
+          </div>
+        </div>
+        <div class="eq-grid" id="eqGrid"></div>
+        <div style="margin-top:18px; display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn-wa-sm" id="shareCalcWa">Compartir distribución por WhatsApp</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: MENÚ INTERACTIVO POR DÍA + RECETAS COMPARTIBLES -->
+    <section class="panel" id="panel-recipes">
+      <div class="days-bar" id="daysBar"></div>
+      <div class="meals-grid" id="mealsGrid"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Agregar y compartir una receta rápida</h2>
+        </div>
+        <form class="custom-form" id="customRecipeForm">
+          <input type="text" id="recTitle" required placeholder="Nombre de la receta (ej. Bowl de pollo, arroz y aguacate)" />
+          <select id="recMeal">
+            <option value="Desayuno">Desayuno</option>
+            <option value="Comida">Comida</option>
+            <option value="Cena">Cena</option>
+            <option value="Snack">Snack</option>
+          </select>
+          <textarea id="recIngs" required placeholder="Ingredientes y porciones separados por coma o salto de línea (ej. 120 g pechuga cocida, 1/2 taza arroz cocido, 1/3 aguacate)"></textarea>
+          <input type="text" id="recEq" placeholder="Equivalentes aproximados (ej. 4 AOA muy bajo, 2 Cereales sin grasa, 1 Aceite y grasa s/prot)" />
+          <div style="display:flex; flex-wrap:wrap; gap:10px;">
+            <button type="submit" class="btn-primary">Guardar en el día actual</button>
+            <button type="button" class="btn-wa-sm" id="shareCustomWa">Enviar esta receta por WhatsApp</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div class="card" style="background: linear-gradient(135deg, #eef6f3 0%, #f4f7fb 100%); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+      <div>
+        <strong style="font-size:1.02rem;">¿Quieres acompañamiento 1 a 1 para ordenar tus comidas y entrenamiento?</strong>
+        <p style="font-size:0.9rem; color:var(--muted); margin-top:3px;">Conoce nuestros 2 planes mensuales ($599 MXN Base o $899 MXN Bienestar + TENS, precios finales) para personas adultas sanas (+18) en Chihuahua y en línea.</p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <a href="index.html#planes" class="btn-primary" style="text-decoration:none;">Ver planes y precios</a>
+        <a href="cuestionario.html" class="btn-wa-sm" style="background:#0d8a5f;">Llenar cuestionario (3 min)</a>
+      </div>
+    </div>
+
+    <p class="disclaimer">
+      <strong>Aviso de Alcance y Nota Educativa:</strong> Carlos Alexis Mejía Ramos es estudiante de la Licenciatura en Nutrición (UACH) y aún no cuenta con cédula profesional. Esta herramienta utiliza valores promedio de referencia del Sistema Mexicano de Alimentos Equivalentes (SMAE) con fines exclusivamente educativos para personas adultas sanas (+18). No constituye consulta médica, nutrición clínica, diagnóstico ni prescripción individual; si presentas alguna enfermedad, tomas medicamentos o tienes una lesión, acude con un profesional de la salud con cédula. Consulta nuestro <a href="aviso-de-privacidad.html" style="color:#0071e3; text-decoration:underline;">Aviso de Privacidad</a> y los <a href="terminos.html" style="color:#0071e3; text-decoration:underline;">Términos y Condiciones</a>.
+    </p>
+  </div>
+
+  <script>
+    const CARLOS_WHATSAPP = "526251113706";
+
+    /* 1. 10 GRUPOS OFICIALES DEL SMAE CON DESCRIPCIÓN SENCILLA PARA TODO PÚBLICO */
+    const smaeGroups = [
+      {
+        id: "verduras",
+        role: "verdura",
+        name: "Verduras",
+        desc: "Vegetales frescos o cocidos que dan volumen, vitaminas y saciedad con muy pocas calorías.",
+        kcal: 25, p: 2, f: 0, c: 4,
+        ex: "1/2 taza brócoli cocido (o 1 taza crudo), 2 tazas espinaca cruda, 1 taza nopales o 1/2 taza calabacita cocida."
+      },
+      {
+        id: "frutas",
+        role: "fruta",
+        name: "Frutas",
+        desc: "Fruta natural entera o picada que aporta energía rápida, agua y fibra (evita jugos colados).",
+        kcal: 60, p: 0, f: 0, c: 15,
+        ex: "1 manzana chica, 1/2 plátano, 1 taza de fresas o 1 taza de papaya picada."
+      },
+      {
+        id: "cereales_sg",
+        role: "carbo",
+        name: "Cereales y tubérculos sin grasa",
+        desc: "Tu fuente principal de energía diaria: tortillas, arroz, avena, papa, pan o pasta sin aceite añadido.",
+        kcal: 70, p: 2, f: 0, c: 15,
+        ex: "1 tortilla de maíz (30 g), 1/4 taza arroz cocido (47 g), 1/3 taza avena en seco (20 g) o 1 ½ tostadas horneadas."
+      },
+      {
+        id: "leguminosas",
+        role: "leguminosa",
+        name: "Leguminosas",
+        desc: "Semillas de vaina como frijol, lenteja o garbanzo; combinan energía duradera con proteína vegetal y fibra.",
+        kcal: 120, p: 8, f: 1, c: 20,
+        ex: "1/2 taza de frijoles de la olla (86 g), 1/2 taza de lentejas cocidas (99 g) o 1/2 taza de garbanzo cocido (82 g)."
+      },
+      {
+        id: "aoa_mb",
+        role: "proteina",
+        name: "Alimentos de origen animal (muy bajo aporte de grasa)",
+        desc: "Carnes blancas y proteínas casi sin grasa: pechuga de pollo o pavo, claras, atún en agua o pescado blanco.",
+        kcal: 40, p: 7, f: 1, c: 0,
+        ex: "30 g pechuga de pollo cocida, 2 claras de huevo, 1/3 lata atún en agua drenado (33 g) o 40 g pescado blanco."
+      },
+      {
+        id: "aoa_b",
+        role: "proteina",
+        name: "Alimentos de origen animal (bajo aporte de grasa)",
+        desc: "Cortes magros de res o cerdo sin grasa visible, pierna/muslo de pollo sin piel y quesos ligeros como panela.",
+        kcal: 55, p: 7, f: 3, c: 0,
+        ex: "30 g bistec o fajitas de res magra cocida, 35 g lomo de cerdo magro, 35 g muslo sin piel o 40 g queso panela."
+      },
+      {
+        id: "aoa_m",
+        role: "proteina",
+        name: "Alimentos de origen animal (moderado aporte de grasa)",
+        desc: "Proteínas cotidianas que conservan su grasa natural, como el huevo entero, queso Oaxaca o carne molida.",
+        kcal: 75, p: 7, f: 5, c: 0,
+        ex: "1 huevo entero (50 g), 30 g queso Oaxaca o 30 g carne molida comercial cocida."
+      },
+      {
+        id: "leche_d",
+        role: "lacteo",
+        name: "Leche descremada y yogur natural",
+        desc: "Lácteos ligeros bajos en grasa y sin azúcar añadida que aportan proteína completa y calcio.",
+        kcal: 95, p: 9, f: 2, c: 12,
+        ex: "1 taza de leche descremada (240 ml) o 2/3 de taza / 1 envase individual de yogur natural bajo en grasa sin azúcar (150 g)."
+      },
+      {
+        id: "grasas_sp",
+        role: "grasa",
+        name: "Aceites y grasas sin proteína",
+        desc: "Grasas líquidas o vegetales para cocinar o acompañar tus platos: aguacate, aceite de oliva o aceitunas.",
+        kcal: 45, p: 0, f: 5, c: 0,
+        ex: "1 cucharadita de aceite de oliva/canola (5 g) o 1/3 de pieza de aguacate mediano (31 g)."
+      },
+      {
+        id: "grasas_cp",
+        role: "grasa",
+        name: "Aceites y grasas con proteína",
+        desc: "Semillas y frutos secos naturales que aportan grasa vegetal más un extra de proteína y saciedad.",
+        kcal: 70, p: 3, f: 5, c: 3,
+        ex: "10 almendras (12 g), 14 cacahuates naturales (12 g), 6 mitades de nuez (9 g) o 2 cditas crema de cacahuate."
+      }
+    ];
+
+    const groupMap = {};
+    smaeGroups.forEach(g => { groupMap[g.id] = g; });
+
+    /* 2. BASE DE DATOS DE 50 ALIMENTOS COTIDIANOS EN MÉXICO (VALORES OFICIALES SMAE POR 1 EQUIVALENTE) */
+    const smaeFoods = [
+      // PROTEÍNAS: AOA MUY BAJO EN GRASA
+      { id: "pollo_fajitas", name: "Fajitas o pechuga de pollo cocida (sin piel)", group: "aoa_mb", gEq: 30, uQty: 30, uName: "g cocidos", house: "30 g cocidos" },
+      { id: "pavo_pechuga", name: "Pechuga de pavo asada o cocida", group: "aoa_mb", gEq: 30, uQty: 2, uName: "rebanadas gruesas", house: "2 rebanadas gruesas (30 g)" },
+      { id: "claras_huevo", name: "Claras de huevo", group: "aoa_mb", gEq: 66, uQty: 2, uName: "claras", house: "2 claras de huevo (66 g)" },
+      { id: "atun_agua", name: "Atún en agua (drenado)", group: "aoa_mb", gEq: 33, uQty: 1/3, uName: "lata drenada", house: "1/3 de lata drenada (33 g)" },
+      { id: "pescado_blanco", name: "Filete de pescado blanco cocido (tilapia/mero)", group: "aoa_mb", gEq: 40, uQty: 40, uName: "g cocidos", house: "40 g cocidos" },
+      { id: "camaron_cocido", name: "Camarón cocido", group: "aoa_mb", gEq: 36, uQty: 5, uName: "piezas medianas", house: "5 piezas medianas (36 g)" },
+      { id: "queso_cottage", name: "Queso cottage bajo en grasa", group: "aoa_mb", gEq: 48, uQty: 3, uName: "cucharadas", house: "3 cucharadas (48 g)" },
+
+      // PROTEÍNAS: AOA BAJO EN GRASA
+      { id: "res_fajitas", name: "Fajitas o bistec de res magra cocida", group: "aoa_b", gEq: 30, uQty: 30, uName: "g cocidos", house: "30 g cocidos (corte sin grasa visible)" },
+      { id: "cerdo_lomo", name: "Lomo o pierna de cerdo magro cocido", group: "aoa_b", gEq: 35, uQty: 35, uName: "g cocidos", house: "35 g cocidos" },
+      { id: "pollo_muslo", name: "Muslo o pierna de pollo cocido (sin piel)", group: "aoa_b", gEq: 35, uQty: 35, uName: "g cocidos sin hueso", house: "35 g cocidos sin piel ni hueso" },
+      { id: "queso_panela", name: "Queso panela fresco", group: "aoa_b", gEq: 40, uQty: 1, uName: "rebanada gruesa", house: "1 rebanada gruesa (40 g)" },
+      { id: "jamon_pavo", name: "Jamón de pavo bajo en grasa", group: "aoa_b", gEq: 42, uQty: 2, uName: "rebanadas", house: "2 rebanadas (42 g)" },
+      { id: "salmon_plancha", name: "Salmón cocido a la plancha", group: "aoa_b", gEq: 30, uQty: 30, uName: "g cocidos", house: "30 g cocidos" },
+
+      // PROTEÍNAS: AOA MODERADO EN GRASA
+      { id: "huevo_entero", name: "Huevo entero de gallina", group: "aoa_m", gEq: 50, uQty: 1, uName: "pieza", house: "1 pieza entera (50 g sin cáscara)" },
+      { id: "queso_oaxaca", name: "Queso Oaxaca / asadero", group: "aoa_m", gEq: 30, uQty: 30, uName: "g deshebrados", house: "30 g deshebrados" },
+      { id: "res_molida", name: "Carne molida de res comercial cocida", group: "aoa_m", gEq: 30, uQty: 30, uName: "g cocidos", house: "30 g cocidos" },
+
+      // CEREALES Y TUBÉRCULOS SIN GRASA
+      { id: "tortilla_maiz", name: "Tortilla de maíz", group: "cereales_sg", gEq: 30, uQty: 1, uName: "pieza", house: "1 pieza mediana (30 g)" },
+      { id: "arroz_cocido", name: "Arroz blanco o integral cocido (sin aceite)", group: "cereales_sg", gEq: 47, uQty: 0.25, uName: "taza cocida", house: "1/4 de taza cocido (47 g)" },
+      { id: "avena_seca", name: "Avena en hojuelas (en seco / cruda)", group: "cereales_sg", gEq: 20, uQty: 1/3, uName: "taza en seco", house: "1/3 de taza en seco / 3 cdas (20 g)" },
+      { id: "avena_cocida", name: "Avena cocida en agua", group: "cereales_sg", gEq: 110, uQty: 0.5, uName: "taza cocida", house: "1/2 taza ya cocida (110 g)" },
+      { id: "pan_integral", name: "Pan de caja integral", group: "cereales_sg", gEq: 27, uQty: 1, uName: "rebanada", house: "1 rebanada (27 g)" },
+      { id: "tostada_horneada", name: "Tostada de maíz horneada", group: "cereales_sg", gEq: 18, uQty: 1.5, uName: "piezas horneadas", house: "1 ½ piezas horneadas o 1 paq. de 3 tostaditas (18 g)" },
+      { id: "pasta_cocida", name: "Pasta o espagueti cocido (sin grasa)", group: "cereales_sg", gEq: 52, uQty: 0.5, uName: "taza cocida", house: "1/2 taza cocida (52 g)" },
+      { id: "papa_cocida", name: "Papa cocida o al horno", group: "cereales_sg", gEq: 68, uQty: 0.5, uName: "pieza mediana", house: "1/2 pieza mediana cocida (68 g)" },
+      { id: "camote_cocido", name: "Camote cocido u horneado", group: "cereales_sg", gEq: 65, uQty: 1/3, uName: "taza cocido", house: "1/3 de taza cocido (65 g)" },
+      { id: "elote_grano", name: "Elote amarillo desgranado cocido", group: "cereales_sg", gEq: 83, uQty: 0.5, uName: "taza", house: "1/2 taza en grano (83 g)" },
+      { id: "bolillo_sin_migajon", name: "Bolillo sin migajón", group: "cereales_sg", gEq: 30, uQty: 0.5, uName: "pieza sin migajón", house: "1/2 bolillo sin migajón (30 g)" },
+      { id: "tortilla_harina_lig", name: "Tortilla de harina integral ligera (empaque comercial)", group: "cereales_sg", gEq: 26, uQty: 1, uName: "pieza", house: "1 pieza ligera empaquetada (26 g)" },
+
+      // LEGUMINOSAS
+      { id: "frijol_olla", name: "Frijoles cocidos de la olla (sin grasa)", group: "leguminosas", gEq: 86, uQty: 0.5, uName: "taza", house: "1/2 taza cocidos (86 g)" },
+      { id: "lenteja_cocida", name: "Lentejas cocidas", group: "leguminosas", gEq: 99, uQty: 0.5, uName: "taza", house: "1/2 taza cocidas (99 g)" },
+      { id: "garbanzo_cocido", name: "Garbanzo cocido", group: "leguminosas", gEq: 82, uQty: 0.5, uName: "taza", house: "1/2 taza cocido (82 g)" },
+
+      // ACEITES Y GRASAS SIN PROTEÍNA
+      { id: "aguacate", name: "Aguacate Hass (pulpa)", group: "grasas_sp", gEq: 31, uQty: 1/3, uName: "pieza mediana", house: "1/3 de pieza mediana (31 g)" },
+      { id: "aceite_oliva", name: "Aceite de oliva, canola o aguacate", group: "grasas_sp", gEq: 5, uQty: 1, uName: "cucharadita", house: "1 cucharadita cafetera (5 ml / 5 g)" },
+      { id: "aceitunas", name: "Aceitunas", group: "grasas_sp", gEq: 30, uQty: 6, uName: "piezas", house: "6 piezas medianas (30 g)" },
+      { id: "crema_ligera", name: "Crema ácida", group: "grasas_sp", gEq: 15, uQty: 1, uName: "cucharada", house: "1 cucharada sopera (15 g)" },
+
+      // ACEITES Y GRASAS CON PROTEÍNA
+      { id: "almendras", name: "Almendras naturales", group: "grasas_cp", gEq: 12, uQty: 10, uName: "piezas", house: "10 almendras (12 g)" },
+      { id: "nueces", name: "Nuez en mitades", group: "grasas_cp", gEq: 9, uQty: 6, uName: "mitades", house: "6 mitades / 3 nueces enteras (9 g)" },
+      { id: "cacahuates", name: "Cacahuate tostado natural", group: "grasas_cp", gEq: 12, uQty: 14, uName: "piezas", house: "14 piezas (12 g)" },
+      { id: "crema_cacahuate", name: "Crema de cacahuate natural (sin azúcar)", group: "grasas_cp", gEq: 10, uQty: 2, uName: "cucharaditas", house: "2 cucharaditas rasas (10 g)" },
+
+      // FRUTAS
+      { id: "manzana", name: "Manzana", group: "frutas", gEq: 106, uQty: 1, uName: "pieza chica", house: "1 pieza chica (106 g)" },
+      { id: "platano", name: "Plátano tabasco", group: "frutas", gEq: 54, uQty: 0.5, uName: "pieza", house: "1/2 pieza mediana sin cáscara (54 g)" },
+      { id: "fresas", name: "Fresas frescas", group: "frutas", gEq: 166, uQty: 1, uName: "taza", house: "1 taza picada (166 g)" },
+      { id: "papaya", name: "Papaya picada", group: "frutas", gEq: 140, uQty: 1, uName: "taza", house: "1 taza en cubos (140 g)" },
+      { id: "naranja", name: "Naranja en gajos", group: "frutas", gEq: 152, uQty: 2, uName: "piezas chicas", house: "2 piezas chicas en gajos sin cáscara (152 g)" },
+
+      // VERDURAS
+      { id: "brocoli", name: "Brócoli cocido al vapor", group: "verduras", gEq: 92, uQty: 0.5, uName: "taza cocido", house: "1/2 taza cocido o 1 taza crudo (92 g)" },
+      { id: "calabacita", name: "Calabacita picada cocida", group: "verduras", gEq: 100, uQty: 0.5, uName: "taza cocida", house: "1/2 taza cocida o 1 pieza mediana (100 g)" },
+      { id: "nopales", name: "Nopales cocidos o asados", group: "verduras", gEq: 149, uQty: 1, uName: "taza", house: "1 taza picados o 2 piezas (149 g)" },
+      { id: "pimiento_cebolla", name: "Pimiento morrón y cebolla (para fajitas)", group: "verduras", gEq: 75, uQty: 0.5, uName: "taza cocida", house: "1/2 taza cocida o 1 taza cruda (75 g)" },
+
+      // LECHE DESCREMADA Y YOGUR
+      { id: "leche_desc", name: "Leche descremada o deslactosada light", group: "leche_d", gEq: 240, uQty: 1, uName: "taza (240 ml)", house: "1 taza (240 ml)" },
+      { id: "yogur_natural", name: "Yogur natural bajo en grasa o griego sin azúcar", group: "leche_d", gEq: 150, uQty: 2/3, uName: "taza", house: "2/3 de taza o 1 envase individual sin azúcar (150 g)" }
+    ];
+
+    const foodMap = {};
+    smaeFoods.forEach(f => { foodMap[f.id] = f; });
+
+    const roleLabels = {
+      proteina: "Proteínas (Alimentos de origen animal)",
+      carbo: "Cereales y tubérculos sin grasa",
+      leguminosa: "Leguminosas",
+      grasa: "Aceites y grasas (con y sin proteína)",
+      fruta: "Frutas",
+      verdura: "Verduras",
+      lacteo: "Leche descremada y yogur"
+    };
+
+    function fmtNum(v) {
+      const r = Math.round(v * 10) / 10;
+      return Number.isInteger(r) ? String(r) : r.toFixed(1);
+    }
+
+    /* FORMATEADOR DE FRACCIONES CASERAS LEGIBLES (1/4, 1/3, 1/2, 2/3, 3/4, 1 ½...) */
+    function fmtKitchenQty(val) {
+      if (val <= 0) return "0";
+      const whole = Math.floor(val + 0.04);
+      const rem = val - whole;
+      const fracs = [
+        { v: 0, s: "" },
+        { v: 0.25, s: "1/4" },
+        { v: 1/3, s: "1/3" },
+        { v: 0.5, s: "1/2" },
+        { v: 2/3, s: "2/3" },
+        { v: 0.75, s: "3/4" },
+        { v: 1, s: "" }
+      ];
+      let best = fracs[0];
+      let minDiff = 99;
+      fracs.forEach(f => {
+        const d = Math.abs(rem - f.v);
+        if (d < minDiff) { minDiff = d; best = f; }
+      });
+      if (minDiff <= 0.09) {
+        const adjWhole = best.v === 1 ? whole + 1 : whole;
+        if (adjWhole === 0 && best.s) return best.s;
+        if (adjWhole > 0 && best.s) return `${adjWhole} ${best.s}`;
+        if (adjWhole > 0) return String(adjWhole);
+      }
+      return fmtNum(val);
+    }
+
+    function fmtHalfSteps(val) {
+      const r = Math.max(0.5, Math.round(val * 2) / 2);
+      const w = Math.floor(r);
+      const half = (r - w) >= 0.4;
+      if (w === 0 && half) return "1/2";
+      if (w > 0 && half) return `${w} ½`;
+      return String(w);
+    }
+
+    function formatHousehold(food, eqCount) {
+      if (food.uName.indexOf("g ") === 0 || food.uName === "g cocidos") {
+        return `${Math.round(eqCount * food.gEq)} ${food.uName}`;
+      }
+      const rawUnits = eqCount * food.uQty;
+      return `${fmtKitchenQty(rawUnits)} ${food.uName}`;
+    }
+
+    /* MOTOR DE INTERCAMBIO ALIMENTO A ALIMENTO */
+    const selFrom = document.getElementById("swapFrom");
+    const selTo = document.getElementById("swapTo");
+    const inpQty = document.getElementById("swapQty");
+    const selUnit = document.getElementById("swapUnit");
+    const chkCompat = document.getElementById("onlyCompatible");
+    const jumpBanner = document.getElementById("recipeJumpBanner");
+    let lastSwapWhatsappText = "";
+
+    function hideJumpBanner() {
+      if (jumpBanner) {
+        jumpBanner.classList.remove("visible");
+        jumpBanner.textContent = "";
+      }
+    }
+
+    function populateFromSelect(selectedId) {
+      selFrom.innerHTML = "";
+      const byRole = {};
+      smaeFoods.forEach(f => {
+        const r = groupMap[f.group].role;
+        if (!byRole[r]) byRole[r] = [];
+        byRole[r].push(f);
+      });
+      Object.keys(roleLabels).forEach(r => {
+        if (!byRole[r]) return;
+        const og = document.createElement("optgroup");
+        og.label = roleLabels[r];
+        byRole[r].forEach(f => {
+          const opt = document.createElement("option");
+          opt.value = f.id;
+          opt.textContent = f.name;
+          if (f.id === selectedId) opt.selected = true;
+          og.appendChild(opt);
+        });
+        selFrom.appendChild(og);
+      });
+    }
+
+    function populateToSelect(preferredToId) {
+      const fromFood = foodMap[selFrom.value] || smaeFoods[0];
+      const fromRole = groupMap[fromFood.group].role;
+      const onlySameFamily = chkCompat.checked;
+      const currentTo = preferredToId || selTo.value;
+      selTo.innerHTML = "";
+
+      const candidates = smaeFoods.filter(f => f.id !== fromFood.id);
+      const sameFamily = candidates.filter(f => groupMap[f.group].role === fromRole);
+      const otherFamily = candidates.filter(f => groupMap[f.group].role !== fromRole);
+
+      const og1 = document.createElement("optgroup");
+      og1.label = `Intercambios de la misma familia (${roleLabels[fromRole]})`;
+      sameFamily.forEach(f => {
+        const opt = document.createElement("option");
+        opt.value = f.id;
+        opt.textContent = f.name;
+        og1.appendChild(opt);
+      });
+      selTo.appendChild(og1);
+
+      if (!onlySameFamily && otherFamily.length) {
+        const og2 = document.createElement("optgroup");
+        og2.label = "Otros grupos de alimentos (comparación por calorías)";
+        otherFamily.forEach(f => {
+          const opt = document.createElement("option");
+          opt.value = f.id;
+          opt.textContent = f.name;
+          og2.appendChild(opt);
+        });
+        selTo.appendChild(og2);
+      }
+
+      const validIds = Array.from(selTo.options).map(o => o.value);
+      if (currentTo && validIds.includes(currentTo)) {
+        selTo.value = currentTo;
+      } else if (sameFamily.length) {
+        selTo.value = sameFamily[0].id;
+      } else if (validIds.length) {
+        selTo.value = validIds[0];
+      }
+    }
+
+    function updateUnitLabels() {
+      const fromFood = foodMap[selFrom.value] || smaeFoods[0];
+      const unitOpt = selUnit.querySelector('option[value="unit"]');
+      if (unitOpt) {
+        unitOpt.textContent = `Medida casera (${fromFood.uName})`;
+      }
+    }
+
+    function computeSwap() {
+      const fromFood = foodMap[selFrom.value] || smaeFoods[0];
+      const toFood = foodMap[selTo.value] || smaeFoods[1];
+      const gA = groupMap[fromFood.group];
+      const gB = groupMap[toFood.group];
+
+      const rawVal = Math.max(0.1, parseFloat(inpQty.value) || 1);
+      const unit = selUnit.value;
+
+      let eqA = 1;
+      if (unit === "g") eqA = rawVal / fromFood.gEq;
+      else if (unit === "unit") eqA = rawVal / fromFood.uQty;
+      else eqA = rawVal;
+
+      const gramsA = Math.round(eqA * fromFood.gEq);
+      const kcalA = Math.round(eqA * gA.kcal);
+      const pA = fmtNum(eqA * gA.p);
+      const cA = fmtNum(eqA * gA.c);
+      const fA = fmtNum(eqA * gA.f);
+
+      document.getElementById("fromHelper").innerHTML =
+        `<strong>Grupo SMAE:</strong> ${gA.name}<br>1 equivalente = ${fromFood.house} (${gA.kcal} kcal)`;
+      document.getElementById("toHelper").innerHTML =
+        `<strong>Grupo SMAE:</strong> ${gB.name}<br>1 equivalente = ${toFood.house} (${gB.kcal} kcal)`;
+      document.getElementById("qtyHelper").innerHTML =
+        `Tu porción actual equivale a <strong>${fmtNum(eqA)} eq SMAE</strong> (${gramsA} g · ${kcalA} kcal · P:${pA}g · C:${cA}g · G:${fA}g).`;
+
+      // MODO 1: Mismos Equivalentes SMAE
+      const gramsB_eq = Math.round(eqA * toFood.gEq);
+      const houseB_eq = formatHousehold(toFood, eqA);
+      const kcalB_eq = Math.round(eqA * gB.kcal);
+      const pB_eq = fmtNum(eqA * gB.p);
+      const cB_eq = fmtNum(eqA * gB.c);
+      const fB_eq = fmtNum(eqA * gB.f);
+      const diffKcal = kcalB_eq - kcalA;
+      const diffFat = Math.round((eqA * gB.f - eqA * gA.f) * 10) / 10;
+      const diffSign = diffKcal > 0 ? `+${diffKcal}` : `${diffKcal}`;
+
+      // MODO 2: Mismas Calorías Exactas (empate 1:1 kcal)
+      const eqB_kcal = (eqA * gA.kcal) / gB.kcal;
+      const gramsB_kcal = Math.round(eqB_kcal * toFood.gEq);
+      const houseB_kcal = formatHousehold(toFood, eqB_kcal);
+      const kcalB_kcal = Math.round(eqB_kcal * gB.kcal);
+      const pB_kcal = fmtNum(eqB_kcal * gB.p);
+      const cB_kcal = fmtNum(eqB_kcal * gB.c);
+      const fB_kcal = fmtNum(eqB_kcal * gB.f);
+
+      const sameRole = gA.role === gB.role;
+      let mode1Title = "Opción 1 (Recomendada): Mismos equivalentes SMAE";
+      let mode2Title = `Opción 2: Empatar exactamente ${kcalA} kcal`;
+      if (sameRole && gA.role === "proteina") {
+        mode1Title = "Opción 1 (Recomendada): Misma proteína";
+      } else if (!sameRole) {
+        mode1Title = "Opción 1: Mismo conteo de equivalentes (distinta familia)";
+        mode2Title = `Opción 2 (Referencia por calorías): Empatar ${kcalA} kcal`;
+      }
+
+      document.getElementById("swapResultsGrid").innerHTML = `
+        <article class="res-card primary">
+          <div>
+            <span class="res-badge">${mode1Title}</span>
+            <div class="res-big">${gramsB_eq} g de ${toFood.name}</div>
+            <div class="res-household">Medida práctica: <strong>${houseB_eq}</strong> (${fmtNum(eqA)} eq SMAE)</div>
+          </div>
+          <div class="res-macros">
+            <strong>Energía:</strong> ${kcalB_eq} kcal (${diffKcal === 0 ? "mismas calorías exactas" : diffSign + " kcal vs. tu alimento original"})<br>
+            <strong>Nutrientes:</strong> Proteína ${pB_eq} g · Carbohidratos ${cB_eq} g · Grasas ${fB_eq} g
+          </div>
+        </article>
+
+        <article class="res-card secondary">
+          <div>
+            <span class="res-badge">${mode2Title}</span>
+            <div class="res-big">${gramsB_kcal} g de ${toFood.name}</div>
+            <div class="res-household">Medida práctica: <strong>${houseB_kcal}</strong> (${fmtNum(eqB_kcal)} eq SMAE)</div>
+          </div>
+          <div class="res-macros">
+            <strong>Energía:</strong> ${kcalB_kcal} kcal (0 kcal de diferencia)<br>
+            <strong>Nutrientes:</strong> Proteína ${pB_kcal} g · Carbohidratos ${cB_kcal} g · Grasas ${fB_kcal} g
+          </div>
+        </article>
+      `;
+
+      /* 4 RAMAS CLÍNICAS SIN AMBIGÜEDAD EN EL TIP AUTOMÁTICO */
+      const tipEl = document.getElementById("swapTipBox");
+      let tipTextPlain = "";
+
+      if (!sameRole) {
+        tipTextPlain = `Estás comparando dos familias distintas del SMAE (${gA.name} → ${gB.name}), por lo que cambia el nutriente principal (pasas de P:${pA}g / C:${cA}g / G:${fA}g a P:${pB_kcal}g / C:${cB_kcal}g / G:${fB_kcal}g). Si haces este cambio de forma ocasional, guíate por la Opción 2 (${gramsB_kcal} g = ${kcalA} kcal); para el día a día te conviene más elegir un alimento de la misma familia.`;
+        tipEl.innerHTML = `<div class="tip-compensation"><strong>⚠️ Cambio entre familias distintas de alimentos:</strong> ${tipTextPlain}</div>`;
+      } else if (gA.id === gB.id) {
+        tipTextPlain = `Intercambio directo dentro del mismo grupo SMAE (${gA.name}): ${gramsA} g de ${fromFood.name} equivalen exactamente a ${gramsB_eq} g (${houseB_eq}) de ${toFood.name} con las mismas ${kcalA} kcal y los mismos nutrientes.`;
+        tipEl.innerHTML = `<div class="tip-compensation exact"><strong>✓ Intercambio exacto del mismo grupo SMAE:</strong> ${tipTextPlain}</div>`;
+      } else if (gA.role === "proteina" && diffKcal > 20) {
+        const cditas = fmtHalfSteps(diffKcal / 45);
+        tipTextPlain = `Con ${gramsB_eq} g conservas exactamente tus ${pB_eq} g de proteína, pero este corte aporta +${diffKcal} kcal (+${fmtNum(diffFat)} g de grasa natural). Para quedar en las mismas calorías tienes dos caminos sencillos: 1) usar aprox. ${cditas} cucharadita(s) menos de aceite en esa comida o en el resto de tu día (o media porción menos de aguacate), o 2) elegir la Opción 2 (${gramsB_kcal} g).`;
+        tipEl.innerHTML = `<div class="tip-compensation"><strong>💡 Cómo mantener tus calorías intactas:</strong> ${tipTextPlain}</div>`;
+      } else if (diffKcal > 20) {
+        tipTextPlain = `Con la Opción 1 (${gramsB_eq} g) mantienes la misma cantidad de grasa saludable (${fB_eq} g), pero sumas +${diffKcal} kcal porque ${toFood.name.toLowerCase()} también aporta proteína vegetal (${pB_eq} g) y carbohidratos (${cB_eq} g). Si prefieres no sumar calorías extra, usa la Opción 2 (${gramsB_kcal} g / ${houseB_kcal}).`;
+        tipEl.innerHTML = `<div class="tip-compensation"><strong>💡 Diferencia entre subgrupos (+${diffKcal} kcal):</strong> ${tipTextPlain}</div>`;
+      } else if (diffKcal < -20) {
+        tipTextPlain = `La Opción 1 (${gramsB_eq} g) conserva tus equivalentes y tu nutriente principal con ${Math.abs(diffKcal)} kcal menos que tu alimento original (es una opción más ligera). Si necesitas empatar exactamente las ${kcalA} kcal de energía, elige la Opción 2 (${gramsB_kcal} g / ${houseB_kcal}).`;
+        tipEl.innerHTML = `<div class="tip-compensation exact"><strong>💡 Cambio a una opción más ligera (${diffKcal} kcal):</strong> ${tipTextPlain}</div>`;
+      } else {
+        tipTextPlain = `Diferencia mínima (${diffSign} kcal) dentro de la misma familia. Puedes usar la Opción 1 (${gramsB_eq} g) o la Opción 2 (${gramsB_kcal} g) con total tranquilidad.`;
+        tipEl.innerHTML = `<div class="tip-compensation exact"><strong>✓ Impacto calórico mínimo:</strong> ${tipTextPlain}</div>`;
+      }
+
+      lastSwapWhatsappText = [
+        "INTERCAMBIO EDUCATIVO SMAE",
+        `• Original: ${gramsA} g de ${fromFood.name} (${fmtNum(eqA)} eq · ${kcalA} kcal)`,
+        `• Opción 1: ${gramsB_eq} g (${houseB_eq}) de ${toFood.name} (${kcalB_eq} kcal · P:${pB_eq}g C:${cB_eq}g G:${fB_eq}g)`,
+        `• Opción 2 (mismas kcal): ${gramsB_kcal} g (${houseB_kcal}) de ${toFood.name} (${kcalB_kcal} kcal)`,
+        `• Nota: ${tipTextPlain}`
+      ].join("\n");
+    }
+
+    selFrom.addEventListener("change", () => {
+      hideJumpBanner();
+      updateUnitLabels();
+      populateToSelect();
+      computeSwap();
+    });
+    selTo.addEventListener("change", () => { hideJumpBanner(); computeSwap(); });
+    inpQty.addEventListener("input", computeSwap);
+    selUnit.addEventListener("change", () => {
+      const f = foodMap[selFrom.value] || smaeFoods[0];
+      if (selUnit.value === "g") inpQty.value = f.gEq * 3;
+      else if (selUnit.value === "unit") inpQty.value = Math.round(f.uQty * 2 * 100) / 100;
+      else inpQty.value = 2;
+      computeSwap();
+    });
+    chkCompat.addEventListener("change", () => {
+      populateToSelect();
+      computeSwap();
+    });
+
+    document.querySelectorAll(".swap-chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        hideJumpBanner();
+        selFrom.value = chip.getAttribute("data-qfrom");
+        updateUnitLabels();
+        populateToSelect(chip.getAttribute("data-qto"));
+        selUnit.value = chip.getAttribute("data-qunit");
+        inpQty.value = chip.getAttribute("data-qqty");
+        computeSwap();
+      });
+    });
+
+    document.getElementById("shareSwapWa").addEventListener("click", () => {
+      window.open("https://wa.me/?text=" + encodeURIComponent(lastSwapWhatsappText), "_blank", "noopener");
+    });
+
+    /* 3. CALCULADORA DE EQUIVALENTES DEL DÍA (10 GRUPOS OFICIALES SMAE) */
+    const counts = { verduras: 3, frutas: 2, cereales_sg: 6, leguminosas: 1, aoa_mb: 5, aoa_b: 2, aoa_m: 1, leche_d: 1, grasas_sp: 4, grasas_cp: 2 };
+
+    const presets = {
+      1600: { verduras: 3, frutas: 2, cereales_sg: 6, leguminosas: 1, aoa_mb: 5, aoa_b: 2, aoa_m: 1, leche_d: 1, grasas_sp: 4, grasas_cp: 2 },
+      2000: { verduras: 4, frutas: 3, cereales_sg: 8, leguminosas: 1, aoa_mb: 6, aoa_b: 3, aoa_m: 2, leche_d: 1, grasas_sp: 5, grasas_cp: 2 },
+      2400: { verduras: 4, frutas: 3, cereales_sg: 10, leguminosas: 2, aoa_mb: 7, aoa_b: 3, aoa_m: 2, leche_d: 2, grasas_sp: 5, grasas_cp: 2 },
+      reset: { verduras: 0, frutas: 0, cereales_sg: 0, leguminosas: 0, aoa_mb: 0, aoa_b: 0, aoa_m: 0, leche_d: 0, grasas_sp: 0, grasas_cp: 0 }
+    };
+
+    function renderCalc() {
+      const grid = document.getElementById("eqGrid");
+      grid.innerHTML = "";
+      let totKcal = 0, totP = 0, totC = 0, totF = 0;
+
+      smaeGroups.forEach(g => {
+        const n = counts[g.id] || 0;
+        totKcal += n * g.kcal;
+        totP += n * g.p;
+        totC += n * g.c;
+        totF += n * g.f;
+
+        const el = document.createElement("div");
+        el.className = "eq-item";
+        el.innerHTML = `
+          <div class="eq-top">
+            <div>
+              <div class="eq-name">${g.name}</div>
+              <div class="eq-sub">${g.kcal} kcal · Proteína: ${g.p}g · Carbohidratos: ${g.c}g · Grasas: ${g.f}g</div>
+            </div>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-id="${g.id}" data-d="-1" aria-label="Restar ${g.name}">−</button>
+              <span class="step-val">${n}</span>
+              <button type="button" class="step-btn" data-id="${g.id}" data-d="1" aria-label="Sumar ${g.name}">+</button>
+            </div>
+          </div>
+          <div class="eq-desc">${g.desc}</div>
+          <div class="eq-examples"><strong>1 equivalente =</strong> ${g.ex}</div>
+        `;
+        grid.appendChild(el);
+      });
+
+      const macroKcal = (totP * 4) + (totC * 4) + (totF * 9);
+      const pPct = macroKcal ? Math.round((totP * 4 / macroKcal) * 100) : 0;
+      const cPct = macroKcal ? Math.round((totC * 4 / macroKcal) * 100) : 0;
+      const fPct = macroKcal ? Math.round((totF * 9 / macroKcal) * 100) : 0;
+
+      document.getElementById("totKcal").textContent = totKcal.toLocaleString("es-MX");
+      document.getElementById("txtP").textContent = `${totP} g (${pPct}%)`;
+      document.getElementById("txtC").textContent = `${totC} g (${cPct}%)`;
+      document.getElementById("txtF").textContent = `${totF} g (${fPct}%)`;
+      document.getElementById("barP").style.width = `${pPct}%`;
+      document.getElementById("barC").style.width = `${cPct}%`;
+      document.getElementById("barF").style.width = `${fPct}%`;
+
+      grid.querySelectorAll(".step-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const id = btn.getAttribute("data-id");
+          const d = parseInt(btn.getAttribute("data-d"), 10);
+          counts[id] = Math.max(0, (counts[id] || 0) + d);
+          renderCalc();
+        });
+      });
+    }
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-preset");
+        Object.assign(counts, presets[key]);
+        renderCalc();
+      });
+    });
+
+    document.getElementById("shareCalcWa").addEventListener("click", () => {
+      const lines = ["GUÍA EDUCATIVA DE EQUIVALENTES (SMAE)"];
+      smaeGroups.forEach(g => {
+        if (counts[g.id] > 0) lines.push(`- ${g.name}: ${counts[g.id]} eq`);
+      });
+      lines.push(`Total estimado: ${document.getElementById("totKcal").textContent} kcal | P: ${document.getElementById("txtP").textContent} | C: ${document.getElementById("txtC").textContent} | G: ${document.getElementById("txtF").textContent}`);
+      window.open("https://wa.me/" + CARLOS_WHATSAPP + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+    });
+
+    /* 4. MENÚ TIPO POR DÍA & RECETAS CON ENLACE DIRECTO AL INTERCAMBIADOR */
+    const weeklyMenus = {
+      Lunes: [
+        { meal: "Desayuno", title: "Huevos revueltos con espinaca y tortillas", ings: ["2 huevos + 2 claras", "2 tazas espinaca cruda y pico de gallo", "2 tortillas de maíz", "1/3 aguacate"], eq: "2 AOA moderado + 1 AOA muy bajo · 1 Verdura · 2 Cereales s/grasa · 1 Aceite y grasa s/prot", swapFrom: "huevo_entero", swapQty: 2, swapUnit: "unit", swapTo: "queso_panela" },
+        { meal: "Comida", title: "Fajitas de pollo a la plancha con arroz y brócoli", ings: ["150 g fajitas de pechuga de pollo cocida", "1/2 taza arroz cocido (94 g)", "1 taza brócoli al vapor", "1 cdita aceite de oliva"], eq: "5 AOA muy bajo · 2 Cereales s/grasa · 2 Verduras · 1 Aceite y grasa s/prot", swapFrom: "pollo_fajitas", swapQty: 150, swapUnit: "g", swapTo: "res_fajitas" },
+        { meal: "Snack", title: "Yogur natural bajo en grasa con fresas y almendras", ings: ["2/3 taza yogur natural bajo en grasa sin azúcar (150 g)", "1 taza fresas frescas", "10 almendras"], eq: "1 Leche descremada/yogur · 1 Fruta · 1 Aceite y grasa c/prot", swapFrom: "almendras", swapQty: 10, swapUnit: "unit", swapTo: "nueces" },
+        { meal: "Cena", title: "Tostadas horneadas de atún en agua", ings: ["1 lata atún en agua drenada (~100 g)", "3 tostadas horneadas (36 g)", "1 taza pepino y jitomate", "1/3 aguacate"], eq: "3 AOA muy bajo · 2 Cereales s/grasa · 1 Verdura · 1 Aceite y grasa s/prot", swapFrom: "atun_agua", swapQty: 100, swapUnit: "g", swapTo: "pollo_fajitas" }
+      ],
+      Martes: [
+        { meal: "Desayuno", title: "Avena cocida con manzana y claras", ings: ["2/3 taza avena en seco cocida en agua (40 g)", "1 manzana chica picada con canela", "4 claras cocidas aparte"], eq: "2 Cereales s/grasa · 1 Fruta · 2 AOA muy bajo", swapFrom: "avena_seca", swapQty: 40, swapUnit: "g", swapTo: "pan_integral" },
+        { meal: "Comida", title: "Fajitas de res magra con frijoles", ings: ["120 g fajitas de res magra cocida", "1/2 taza pimiento y cebolla salteada", "1/2 taza frijoles de la olla", "2 tortillas de maíz"], eq: "4 AOA bajo · 1 Verdura · 1 Leguminosa · 2 Cereales s/grasa", swapFrom: "res_fajitas", swapQty: 120, swapUnit: "g", swapTo: "pollo_fajitas" },
+        { meal: "Snack", title: "Licuado rápido post-entreno", ings: ["1 taza leche descremada", "1/2 plátano", "2 cditas crema de cacahuate natural"], eq: "1 Leche descremada · 1 Fruta · 1 Aceite y grasa c/prot", swapFrom: "platano", swapQty: 0.5, swapUnit: "unit", swapTo: "fresas" },
+        { meal: "Cena", title: "Quesadillas de panela con calabacita", ings: ["80 g queso panela asado", "2 tortillas de maíz", "1/2 taza calabacita asada"], eq: "2 AOA bajo · 2 Cereales s/grasa · 1 Verdura", swapFrom: "queso_panela", swapQty: 80, swapUnit: "g", swapTo: "queso_oaxaca" }
+      ],
+      Miércoles: [
+        { meal: "Desayuno", title: "Sándwich integral de huevo y aguacate", ings: ["2 rebanadas pan integral", "2 huevos al gusto", "1/3 aguacate y lechuga"], eq: "2 Cereales s/grasa · 2 AOA moderado · 1 Aceite y grasa s/prot", swapFrom: "pan_integral", swapQty: 2, swapUnit: "unit", swapTo: "tortilla_maiz" },
+        { meal: "Comida", title: "Filete de pescado blanco con papa al horno", ings: ["160 g pescado blanco cocido", "1 papa mediana cocida (136 g)", "Ensalada verde + 1 cdita aceite de oliva"], eq: "4 AOA muy bajo · 2 Cereales s/grasa · 1 Verdura · 1 Aceite y grasa s/prot", swapFrom: "pescado_blanco", swapQty: 160, swapUnit: "g", swapTo: "pollo_fajitas" },
+        { meal: "Snack", title: "Jícama con limón y cacahuates", ings: ["1/2 taza jícama en tiras", "14 cacahuates tostados naturales"], eq: "1 Verdura · 1 Aceite y grasa c/prot", swapFrom: "cacahuates", swapQty: 14, swapUnit: "unit", swapTo: "almendras" },
+        { meal: "Cena", title: "Tacos de pollo deshebrado", ings: ["120 g pechuga deshebrada cocida", "2 tortillas de maíz", "Salsa verde casera y cilantro"], eq: "4 AOA muy bajo · 2 Cereales s/grasa", swapFrom: "pollo_fajitas", swapQty: 120, swapUnit: "g", swapTo: "queso_panela" }
+      ],
+      Jueves: [
+        { meal: "Desayuno", title: "Omelette de verduras y pan tostado", ings: ["1 huevo + 2 claras", "1/2 taza calabacita cocida", "2 rebanadas pan integral"], eq: "1 AOA moderado + 1 AOA muy bajo · 1 Verdura · 2 Cereales s/grasa", swapFrom: "huevo_entero", swapQty: 1, swapUnit: "unit", swapTo: "claras_huevo" },
+        { meal: "Comida", title: "Bowl de lentejas con pechuga", ings: ["120 g pechuga en cubos cocida", "1/2 taza lentejas cocidas", "1/4 taza arroz cocido", "1/2 taza brócoli al vapor"], eq: "4 AOA muy bajo · 1 Leguminosa · 1 Cereal s/grasa · 1 Verdura", swapFrom: "lenteja_cocida", swapQty: 0.5, swapUnit: "unit", swapTo: "frijol_olla" },
+        { meal: "Snack", title: "Papaya con yogur natural", ings: ["1 taza papaya picada", "2/3 taza yogur natural bajo en grasa sin azúcar (150 g)"], eq: "1 Fruta · 1 Leche descremada/yogur", swapFrom: "papaya", swapQty: 1, swapUnit: "unit", swapTo: "manzana" },
+        { meal: "Cena", title: "Ensalada tibia de atún y elote", ings: ["1 lata atún en agua drenada (~100 g)", "1/2 taza granos de elote", "2 tazas espinaca", "1/3 aguacate"], eq: "3 AOA muy bajo · 1 Cereal s/grasa · 1 Verdura · 1 Aceite y grasa s/prot", swapFrom: "elote_grano", swapQty: 0.5, swapUnit: "unit", swapTo: "tostada_horneada" }
+      ],
+      Viernes: [
+        { meal: "Desayuno", title: "Molletes ligeros con pico de gallo", ings: ["1 bolillo sin migajón (2 mitades)", "1/2 taza frijoles machacados sin grasa", "40 g queso panela", "Pico de gallo"], eq: "2 Cereales s/grasa · 1 Leguminosa · 1 AOA bajo", swapFrom: "bolillo_sin_migajon", swapQty: 1, swapUnit: "unit", swapTo: "pan_integral" },
+        { meal: "Comida", title: "Bistec magro asado con nopales y tortillas", ings: ["120 g bistec de res magra cocido", "1 taza nopales asados", "2 tortillas de maíz", "1/3 aguacate"], eq: "4 AOA bajo · 1 Verdura · 2 Cereales s/grasa · 1 Aceite y grasa s/prot", swapFrom: "res_fajitas", swapQty: 120, swapUnit: "g", swapTo: "cerdo_lomo" },
+        { meal: "Snack", title: "Manzana con crema de cacahuate", ings: ["1 manzana chica en gajos", "2 cditas crema de cacahuate natural"], eq: "1 Fruta · 1 Aceite y grasa c/prot", swapFrom: "crema_cacahuate", swapQty: 2, swapUnit: "unit", swapTo: "almendras" },
+        { meal: "Cena", title: "Pechuga a la mexicana con arroz", ings: ["120 g pollo cocido en tiras", "Jitomate, cebolla y chile", "1/4 taza arroz cocido"], eq: "4 AOA muy bajo · 1 Verdura · 1 Cereal s/grasa", swapFrom: "arroz_cocido", swapQty: 0.25, swapUnit: "unit", swapTo: "tortilla_maiz" }
+      ],
+      Sábado: [
+        { meal: "Desayuno", title: "Hotcakes de avena y claras", ings: ["2/3 taza avena en seco molida (40 g)", "4 claras + 1/2 plátano", "Canela y vainilla"], eq: "2 Cereales s/grasa · 2 AOA muy bajo · 1 Fruta", swapFrom: "avena_seca", swapQty: 40, swapUnit: "g", swapTo: "pan_integral" },
+        { meal: "Comida", title: "Pollo asado estilo norteño con ensalada", ings: ["150 g pechuga de pollo sin piel", "2 tortillas de maíz", "Ensalada fresca + 1/3 aguacate"], eq: "5 AOA muy bajo · 2 Cereales s/grasa · 1 Aceite y grasa s/prot", swapFrom: "pollo_fajitas", swapQty: 150, swapUnit: "g", swapTo: "res_fajitas" },
+        { meal: "Snack", title: "Fresas con almendras", ings: ["1 taza fresas", "10 almendras naturales"], eq: "1 Fruta · 1 Aceite y grasa c/prot", swapFrom: "fresas", swapQty: 1, swapUnit: "unit", swapTo: "papaya" },
+        { meal: "Cena", title: "Tostadas de panela y aguacate", ings: ["80 g queso panela", "3 tostadas horneadas (36 g)", "1/3 aguacate y salsa"], eq: "2 AOA bajo · 2 Cereales s/grasa · 1 Aceite y grasa s/prot", swapFrom: "queso_panela", swapQty: 80, swapUnit: "g", swapTo: "atun_agua" }
+      ],
+      Domingo: [
+        { meal: "Desayuno", title: "Huevos rancheros ligeros", ings: ["2 huevos estrellados con mínimo aceite", "2 tortillas de maíz", "Salsa roja casera y 1/2 taza frijoles de la olla"], eq: "2 AOA moderado · 2 Cereales s/grasa · 1 Leguminosa", swapFrom: "huevo_entero", swapQty: 2, swapUnit: "unit", swapTo: "claras_huevo" },
+        { meal: "Comida", title: "Carne asada magra con verduras al grill", ings: ["150 g corte magro de res asado", "1/2 taza calabacita y cebolla asada", "2 tortillas de maíz"], eq: "5 AOA bajo · 1 Verdura · 2 Cereales s/grasa", swapFrom: "res_fajitas", swapQty: 150, swapUnit: "g", swapTo: "pollo_fajitas" },
+        { meal: "Snack", title: "Yogur natural con fruta", ings: ["2/3 taza yogur natural bajo en grasa sin azúcar (150 g)", "1 manzana chica picada"], eq: "1 Leche descremada/yogur · 1 Fruta", swapFrom: "yogur_natural", swapQty: 150, swapUnit: "g", swapTo: "leche_desc" },
+        { meal: "Cena", title: "Rollitos de pechuga de pavo con aguacate", ings: ["90 g pechuga de pavo natural", "1/3 aguacate", "1 taza pepino"], eq: "3 AOA muy bajo · 1 Aceite y grasa s/prot · 1 Verdura", swapFrom: "pavo_pechuga", swapQty: 90, swapUnit: "g", swapTo: "queso_panela" }
+      ]
+    };
+
+    let activeDay = "Lunes";
+
+    function switchTab(target) {
+      document.querySelectorAll(".tab-btn").forEach(b => {
+        const on = b.getAttribute("data-tab") === target;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + target));
+    }
+
+    function renderDays() {
+      const bar = document.getElementById("daysBar");
+      bar.innerHTML = "";
+      Object.keys(weeklyMenus).forEach(day => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "day-pill" + (day === activeDay ? " active" : "");
+        b.textContent = day;
+        b.addEventListener("click", () => {
+          activeDay = day;
+          renderDays();
+          renderMeals();
+        });
+        bar.appendChild(b);
+      });
+    }
+
+    function renderMeals() {
+      const grid = document.getElementById("mealsGrid");
+      grid.innerHTML = "";
+      weeklyMenus[activeDay].forEach((item, idx) => {
+        const card = document.createElement("article");
+        card.className = "meal-card";
+        const msg = `Receta (${activeDay} · ${item.meal}): ${item.title}\nIngredientes:\n- ${item.ings.join("\n- ")}\nEquivalentes SMAE: ${item.eq}`;
+        const swapBtnHtml = item.swapFrom
+          ? `<button type="button" class="btn-swap-jump" data-idx="${idx}">Intercambiar ingrediente</button>`
+          : "";
+        card.innerHTML = `
+          <div>
+            <span class="meal-tag">${activeDay} · ${item.meal}</span>
+            <h3>${item.title}</h3>
+            <ul>${item.ings.map(i => `<li>${i}</li>`).join("")}</ul>
+            <div class="meal-eq">${item.eq}</div>
+          </div>
+          <div class="meal-actions">
+            ${swapBtnHtml}
+            <a class="btn-wa-sm" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Compartir por WhatsApp</a>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll(".btn-swap-jump").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const item = weeklyMenus[activeDay][parseInt(btn.getAttribute("data-idx"), 10)];
+          if (!item || !item.swapFrom) return;
+          switchTab("swap");
+          selFrom.value = item.swapFrom;
+          updateUnitLabels();
+          populateToSelect(item.swapTo);
+          selUnit.value = item.swapUnit || "g";
+          inpQty.value = item.swapQty || 100;
+          if (jumpBanner) {
+            jumpBanner.textContent = `Cargamos el ingrediente principal de "${item.title}" (${activeDay} · ${item.meal}). El resto de los ingredientes de tu receta se mantiene igual.`;
+            jumpBanner.classList.add("visible");
+          }
+          computeSwap();
+          document.getElementById("panel-swap").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+      });
+    }
+
+    document.getElementById("customRecipeForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const title = document.getElementById("recTitle").value.trim();
+      const meal = document.getElementById("recMeal").value;
+      const ings = document.getElementById("recIngs").value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean);
+      const eq = document.getElementById("recEq").value.trim() || "Porciones prácticas SMAE";
+      weeklyMenus[activeDay].push({ meal, title, ings, eq });
+      renderMeals();
+      e.target.reset();
+    });
+
+    document.getElementById("shareCustomWa").addEventListener("click", () => {
+      const title = document.getElementById("recTitle").value.trim() || "Receta práctica";
+      const meal = document.getElementById("recMeal").value;
+      const ings = document.getElementById("recIngs").value.trim() || "Sin ingredientes aún";
+      const eq = document.getElementById("recEq").value.trim() || "Porciones prácticas SMAE";
+      const msg = `Receta (${meal}): ${title}\nIngredientes: ${ings}\nEquivalentes SMAE: ${eq}`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank", "noopener");
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    populateFromSelect("pollo_fajitas");
+    updateUnitLabels();
+    populateToSelect("res_fajitas");
+    selUnit.value = "g";
+    inpQty.value = 150;
+    computeSwap();
+    renderCalc();
+    renderDays();
+    renderMeals();
+  </script>
+</body>
+</html>
